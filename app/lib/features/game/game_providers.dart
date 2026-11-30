@@ -39,6 +39,28 @@ final roomErrorsProvider = StreamProvider.autoDispose<SocketError>((ref) {
   return repo is HttpRoomRepository ? repo.errors : const Stream.empty();
 });
 
+/// Asks the server whether I still have a seat in a room: true or false,
+/// or null when it cannot tell (offline, or the fake rooms service).
+///
+/// A `not_in_room` refusal on the socket does not say which room it is
+/// about, so the room screen asks this before taking the player out.
+final seatCheckProvider = Provider<Future<bool?> Function(RoomId)>((ref) {
+  final repo = ref.watch(roomRepositoryProvider);
+  final me = ref.watch(myUserIdProvider);
+  return (roomId) async {
+    if (repo is! HttpRoomRepository) return null;
+    try {
+      final room = await repo.fetchRoom(roomId);
+      return room.status != RoomStatus.closed &&
+          (me == null || room.memberIds.contains(me));
+    } on RoomRequestFailed catch (e) {
+      return e.status == 403 || e.status == 404 ? false : null;
+    } on Object {
+      return null;
+    }
+  };
+});
+
 final matchEndProvider = StreamProvider.autoDispose.family<MatchResult, RoomId>(
   (ref, id) => ref.watch(roomRepositoryProvider).watchMatchEnd(id),
 );

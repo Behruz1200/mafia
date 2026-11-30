@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:contracts/contracts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -47,12 +49,56 @@ class _GameScreenState extends ConsumerState<GameScreen> {
 
   void _onRefused(SocketError e) {
     final t = AppLocalizations.of(context);
+    // The socket does not say which room a refusal is about, so this may
+    // be about another room. Ask the server about this one instead of
+    // telling the player they are out of the room they are looking at.
+    if (e.code == 'not_in_room' || e.code == 'room_not_found') {
+      unawaited(_checkSeat());
+      return;
+    }
     if (!e.code.startsWith('chat_')) setState(() => _refusals++);
     final text = t.errorText(e.code, fallback: t.errorNotSent);
     if (text == null) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Set once the player is found to be out of this room, so they are
+  /// taken home only once.
+  bool _gone = false;
+  bool _checking = false;
+
+  /// Set while I leave on purpose, so the room update that follows is not
+  /// taken for being moved out.
+  bool _leaving = false;
+
+  Future<void> _checkSeat() async {
+    if (_checking || _gone) return;
+    _checking = true;
+    try {
+      final seated = await ref.read(seatCheckProvider)(widget.roomId);
+      if (seated == false) _goHomeGone();
+    } finally {
+      _checking = false;
+    }
+  }
+
+  /// The room closed or the server moved me out of it (away too long, an
+  /// idle room, a server restart): back to the home screen, with one short
+  /// note there, instead of a table that no longer answers.
+  void _goHomeGone() {
+    if (_gone || _leaving || !mounted) return;
+    _gone = true;
+    final t = AppLocalizations.of(context);
+    unawaited(ref.read(lastRoomStoreProvider).write(null));
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    if (GoRouter.maybeOf(context) != null) {
+      context.go(Routes.lobby);
+    } else {
+      Navigator.of(context).pop();
+    }
+    messenger.showSnackBar(SnackBar(content: Text(t.gameRoomGone)));
   }
 
   late final AppLifecycleListener _lifecycle;
@@ -105,6 +151,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       );
       if (ok != true) return;
     }
+    _leaving = true;
     await ref.read(gameActionsProvider(widget.roomId)).leave();
     await ref.read(lastRoomStoreProvider).write(null);
     if (mounted) context.go(Routes.lobby);
@@ -122,6 +169,15 @@ class _GameScreenState extends ConsumerState<GameScreen> {
     final result = ref.watch(matchEndProvider(id)).value;
     final isDemo = actions.demo != null;
     ref.listen(roomProvider(id), (prev, next) {
+      final room = next.value;
+      // The server sends the room once more without me when it moves me
+      // out, then nothing.
+      if (room != null &&
+          me != null &&
+          (room.status == RoomStatus.closed || !room.memberIds.contains(me))) {
+        _goHomeGone();
+        return;
+      }
       final was = prev?.value?.hostId;
       final now = next.value?.hostId;
       if (was != null && was != me && now == me && mounted) {

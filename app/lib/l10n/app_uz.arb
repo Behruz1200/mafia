@@ -45,6 +45,7 @@
   "errorNotHost": "O‘yinni faqat xona egasi boshlay oladi.",
   "errorStakesNotAllowed": "Bu hisob bilan tangaga o‘ynab bo‘lmaydi.",
   "errorNotInRoom": "Siz endi bu xonada emassiz.",
+  "gameRoomGone": "Siz endi u xonada emassiz, shuning uchun bosh sahifaga qaytdingiz.",
   "errorServerBusy": "Server band. Bir daqiqadan keyin urinib ko‘ring.",
   "errorChatTooFast": "Biroz sekinroq yozing.",
   "errorChatClosed": "Hozir chatga yoza olmaysiz.",

@@ -81,7 +81,8 @@ class HttpRoomRepository implements RoomRepository {
     await _request('POST', ApiRoutes.leaveRoom(roomId), const {});
   }
 
-  /// Re-reads a room, e.g. after the app was in the background.
+  /// Re-reads a room, e.g. after the app was in the background. Fails
+  /// with `room_not_found` (404) when the room is gone or I am not in it.
   Future<Room> fetchRoom(RoomId roomId) async =>
       Room.fromJson(await _request('GET', ApiRoutes.room(roomId), null));
 
@@ -222,20 +223,42 @@ class HttpRoomRepository implements RoomRepository {
 
   /// Messages for [roomId]. Subscribing (re-)sends `watchRoom`, so each new
   /// listener gets the current room and state straight away.
+  ///
+  /// When the last listener of a room goes (its screen closed, or the home
+  /// screen only peeked at it), the room is no longer watched. Otherwise a
+  /// room the player had left, or one that is gone, was asked for again on
+  /// every reconnect and every return to the app, and each time the server
+  /// answered `not_in_room`, shown over whatever room was open then.
   Stream<ServerMessage> _follow(RoomId roomId) {
     late final StreamController<ServerMessage> c;
     StreamSubscription<ServerMessage>? sub;
     c = StreamController<ServerMessage>(
       onListen: () {
         sub = _messages.stream.listen(c.add, onError: c.addError);
+        _followers.update(roomId, (n) => n + 1, ifAbsent: () => 1);
         _watched.add(roomId);
         _ensureSocket();
         _sendFrame(WatchRoom(roomId));
       },
-      onCancel: () => sub?.cancel(),
+      onCancel: () {
+        sub?.cancel();
+        final left = (_followers[roomId] ?? 1) - 1;
+        if (left > 0) {
+          _followers[roomId] = left;
+          return;
+        }
+        _followers.remove(roomId);
+        if (_watched.remove(roomId)) _sendFrame(UnwatchRoom(roomId));
+      },
     );
     return c.stream;
   }
+
+  /// How many listeners follow each room right now.
+  final _followers = <RoomId, int>{};
+
+  /// Rooms the socket is asked to follow, for tests.
+  Set<RoomId> get watchedRooms => Set.unmodifiable(_watched);
 
   void _ensureSocket() {
     if (_socket != null || _closed) return;
