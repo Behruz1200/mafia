@@ -48,6 +48,7 @@
   "errorNotHost": "Only the host can start the game.",
   "errorStakesNotAllowed": "This account can't play for coins.",
   "errorNotInRoom": "You are no longer in this room.",
+  "gameRoomGone": "You are no longer in that room, so you are back on the home screen.",
   "errorServerBusy": "The server is busy. Try again in a minute.",
   "errorChatTooFast": "Slow down a little before sending more.",
   "errorChatClosed": "You can't write in the chat right now.",

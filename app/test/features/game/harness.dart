@@ -1,6 +1,7 @@
 import 'package:contracts/contracts.dart';
 import 'package:contracts/testing.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mafia_app/core/providers.dart';
 import 'package:mafia_app/features/game/game_providers.dart';
@@ -13,6 +14,7 @@ Future<FakeRoomRepository> pumpGameUi(
   Widget child, {
   FakeRoomRepository? rooms,
   Stream<SocketError>? errors,
+  List<Override> overrides = const [],
 }) async {
   final repo = rooms ?? FakeRoomRepository();
   tester.view.physicalSize = const Size(1080, 2400);
@@ -24,6 +26,7 @@ Future<FakeRoomRepository> pumpGameUi(
         roomRepositoryProvider.overrideWithValue(repo),
         gameDemoEnabledProvider.overrideWithValue(false),
         if (errors != null) roomErrorsProvider.overrideWith((ref) => errors),
+        ...overrides,
       ],
       child: MaterialApp(
         locale: const Locale('en'),
