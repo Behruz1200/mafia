@@ -6,6 +6,7 @@ import '../../../core/theme.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../call/call_view.dart';
 import '../ui/game_style.dart';
+import '../../meme/meme_rules_card.dart';
 import 'chat_panel.dart';
 import 'player_table.dart';
 import 'role_setup_panel.dart';
@@ -147,13 +148,16 @@ class WaitingRoom extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              RoleSetupPanel(
-                room: room,
-                // Dealt only to those who are here and back.
-                seated: ready,
-                isHost: isHost,
-                onSetRoles: onSetRoles,
-              ),
+              if (room.settings.game == GameKind.meme)
+                const MemeRulesCard()
+              else
+                RoleSetupPanel(
+                  room: room,
+                  // Dealt only to those who are here and back.
+                  seated: ready,
+                  isHost: isHost,
+                  onSetRoles: onSetRoles,
+                ),
               const SizedBox(height: 12),
               ChatPanel(roomId: room.id, state: null, private: null, me: me),
             ],

@@ -13,6 +13,8 @@ import '../../l10n/generated/app_localizations.dart';
 import '../game/ui/game_style.dart';
 import '../game/ui/game_text.dart';
 import '../game/ui/noir_art.dart';
+import '../meme/meme_card.dart';
+import '../meme/meme_text.dart';
 import '../rooms/data/http_room_repository.dart';
 import '../shop/data/http_wallet_repository.dart';
 import 'widgets/create_room_sheet.dart';
@@ -172,6 +174,12 @@ class _LobbyScreenState extends ConsumerState<LobbyScreen> {
                         title: t.quickMatch,
                         subtitle: t.lobbyQuickMatchHint,
                         onTap: () => _open(rooms.quickMatch),
+                      ),
+                      const SizedBox(height: 14),
+                      _MemeGameCard(
+                        key: const ValueKey('memeQuickMatch'),
+                        onTap: () =>
+                            _open(() => rooms.quickMatch(game: GameKind.meme)),
                       ),
                       const SizedBox(height: 14),
                       IntrinsicHeight(
@@ -445,6 +453,140 @@ class _QuickMatchCard extends StatelessWidget {
                       const SizedBox(height: 5),
                       Text(
                         subtitle,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: 0.92),
+                          fontWeight: FontWeight.w600,
+                          shadows: const [
+                            Shadow(color: Colors.black, blurRadius: 8),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The meme game's big card: three meme cards fanned out and a gold play
+/// button. A tap sits the player at an open meme table.
+class _MemeGameCard extends StatelessWidget {
+  const _MemeGameCard({super.key, required this.onTap});
+
+  final VoidCallback onTap;
+
+  static const _fan = ['joy', 'winning', 'panic'];
+
+  @override
+  Widget build(BuildContext context) {
+    final m = MemeText.of(context);
+    final radius = BorderRadius.circular(28);
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: GameStyle.gold.withValues(alpha: 0.32),
+            blurRadius: 30,
+          ),
+        ],
+      ),
+      child: Material(
+        color: const Color(0xFF1B0B3A),
+        shape: RoundedRectangleBorder(
+          borderRadius: radius,
+          side: BorderSide(
+            color: GameStyle.gold.withValues(alpha: 0.75),
+            width: 1.5,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Container(
+            height: 200,
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0.4, -0.4),
+                radius: 1.1,
+                colors: [Color(0xFF5A2A8A), Color(0xFF1B0B3A)],
+              ),
+            ),
+            child: Stack(
+              children: [
+                // The fan of cards, to the right of the title.
+                Positioned(
+                  right: 70,
+                  top: 16,
+                  width: 170,
+                  height: 120,
+                  child: Stack(
+                    clipBehavior: Clip.none,
+                    children: [
+                      for (final (i, id) in _fan.indexed)
+                        Positioned(
+                          left: i * 48.0,
+                          top: const [12.0, 0.0, 16.0][i],
+                          width: 70,
+                          child: Transform.rotate(
+                            angle: const [-0.21, 0.0, 0.21][i],
+                            child: MemeCard(cardId: id),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                Positioned(
+                  right: 18,
+                  top: 18,
+                  child: Container(
+                    width: 54,
+                    height: 54,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: GameStyle.gold,
+                      boxShadow: [
+                        BoxShadow(
+                          color: GameStyle.gold.withValues(alpha: 0.25),
+                          spreadRadius: 6,
+                        ),
+                        BoxShadow(
+                          color: GameStyle.gold.withValues(alpha: 0.9),
+                          blurRadius: 30,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.play_arrow_rounded,
+                      size: 34,
+                      color: Palette.background,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  left: 22,
+                  right: 22,
+                  bottom: 18,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        m.gameName,
+                        style: GameStyle.display(26, color: Colors.white)
+                            .copyWith(
+                              shadows: const [
+                                Shadow(color: Colors.black, blurRadius: 12),
+                              ],
+                            ),
+                      ),
+                      const SizedBox(height: 5),
+                      Text(
+                        m.homeHint,
                         style: TextStyle(
                           color: Colors.white.withValues(alpha: 0.92),
                           fontWeight: FontWeight.w600,

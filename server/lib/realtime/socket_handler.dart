@@ -140,5 +140,7 @@ GameAction? stampActor(GameAction a, UserId userId) => switch (a) {
   ),
   CastVote(:final targetId) => CastVote(actorId: userId, targetId: targetId),
   SkipPhase(:final skip) => SkipPhase(actorId: userId, skip: skip),
+  PlayMeme(:final cardId) => PlayMeme(actorId: userId, cardId: cardId),
+  VoteMeme(:final entry) => VoteMeme(actorId: userId, entry: entry),
   PhaseTimeout() || PlayerLeft() || SayLastWord() => null,
 };

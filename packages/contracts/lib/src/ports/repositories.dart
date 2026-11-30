@@ -49,7 +49,9 @@ abstract interface class ProfileRepository {
 abstract interface class RoomRepository {
   Future<Room> createRoom(RoomSettings settings);
   Future<Room> joinByCode(InviteCode code);
-  Future<Room> quickMatch();
+
+  /// A seat at an open public table of [game], or a new one.
+  Future<Room> quickMatch({GameKind game = GameKind.mafia});
   Future<void> leave(RoomId roomId);
 
   Stream<Room> watchRoom(RoomId roomId);

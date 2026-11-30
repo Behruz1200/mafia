@@ -72,7 +72,8 @@ class HttpRoomRepository implements RoomRepository {
       _postRoom(ApiRoutes.joinRoom, JoinRoomRequest(inviteCode: code).toJson());
 
   @override
-  Future<Room> quickMatch() => _postRoom(ApiRoutes.quickMatch, const {});
+  Future<Room> quickMatch({GameKind game = GameKind.mafia}) =>
+      _postRoom(ApiRoutes.quickMatch, QuickMatchRequest(game: game).toJson());
 
   @override
   Future<void> leave(RoomId roomId) async {

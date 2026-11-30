@@ -152,7 +152,7 @@ class FakeRoomRepository implements RoomRepository {
   @override
   Future<Room> joinByCode(InviteCode code) async => room;
   @override
-  Future<Room> quickMatch() async => room;
+  Future<Room> quickMatch({GameKind game = GameKind.mafia}) async => room;
   @override
   Future<void> leave(RoomId roomId) async {}
 

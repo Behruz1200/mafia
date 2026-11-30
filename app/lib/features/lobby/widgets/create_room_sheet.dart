@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/generated/app_localizations.dart';
 import '../../game/ui/game_style.dart';
+import '../../meme/meme_text.dart';
 
 /// Stakes the host can pick. 0 is a free game. The server still checks
 /// every player's age, region and balance at match start.
@@ -44,10 +45,14 @@ class _CreateRoomSheetState extends State<CreateRoomSheet> {
   var _stake = 0;
   var _maxPlayers = 10;
   var _public = false;
+  var _game = GameKind.mafia;
+
+  bool get _meme => _game == GameKind.meme;
 
   @override
   Widget build(BuildContext context) {
     final t = AppLocalizations.of(context);
+    final m = MemeText.of(context);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
@@ -60,6 +65,28 @@ class _CreateRoomSheetState extends State<CreateRoomSheet> {
               t.createRoom,
               style: Theme.of(context).textTheme.titleLarge
                   ?.copyWith(fontWeight: FontWeight.w800),
+            ),
+            Text(m.game, style: const TextStyle(color: GameStyle.muted)),
+            SegmentedButton<GameKind>(
+              key: const ValueKey('gameKind'),
+              segments: [
+                ButtonSegment(
+                  value: GameKind.mafia,
+                  icon: const Icon(Icons.theater_comedy_rounded),
+                  label: Text(m.mafia),
+                ),
+                ButtonSegment(
+                  value: GameKind.meme,
+                  icon: const Icon(Icons.emoji_emotions_rounded),
+                  label: Text(m.gameName),
+                ),
+              ],
+              selected: {_game},
+              showSelectedIcon: false,
+              onSelectionChanged: (v) => setState(() {
+                _game = v.first;
+                _maxPlayers = _meme ? MemeRules.maxPlayers : 10;
+              }),
             ),
             Text(t.lobbyStake, style: const TextStyle(color: GameStyle.muted)),
             Wrap(
@@ -100,9 +127,11 @@ class _CreateRoomSheetState extends State<CreateRoomSheet> {
             ),
             Slider(
               value: _maxPlayers.toDouble(),
-              min: 6,
-              max: 12,
-              divisions: 6,
+              min: _meme ? MemeRules.minPlayers.toDouble() : 6,
+              max: _meme ? MemeRules.maxPlayers.toDouble() : 12,
+              divisions: _meme
+                  ? MemeRules.maxPlayers - MemeRules.minPlayers
+                  : 6,
               label: '$_maxPlayers',
               onChanged: (v) => setState(() => _maxPlayers = v.round()),
             ),
@@ -124,7 +153,9 @@ class _CreateRoomSheetState extends State<CreateRoomSheet> {
               onPressed: () => Navigator.pop(
                 context,
                 RoomSettings(
+                  minPlayers: _meme ? MemeRules.minPlayers : 6,
                   maxPlayers: _maxPlayers,
+                  game: _game,
                   stake: _stake,
                   visibility: _public
                       ? RoomVisibility.public

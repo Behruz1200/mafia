@@ -1,6 +1,7 @@
 import '../json.dart';
 import 'game_action.dart';
 import 'ids.dart';
+import 'meme.dart';
 import 'phase.dart';
 import 'player.dart';
 import 'role.dart';
@@ -70,6 +71,7 @@ class PublicGameState {
     this.log = const [],
     this.winner,
     this.lastWordBy,
+    this.meme,
   });
 
   final RoomId roomId;
@@ -101,6 +103,12 @@ class PublicGameState {
   /// are already out ([Player.isAlive] false) but may talk until it ends.
   final UserId? lastWordBy;
 
+  /// The meme game's table, in meme matches only. Meme matches use only
+  /// the phases [GamePhase.day] (picking cards), [GamePhase.voting],
+  /// [GamePhase.roleReveal] (showing a round's result) and
+  /// [GamePhase.ended]; [MemeTable.stage] says exactly where the round is.
+  final MemeTable? meme;
+
   Iterable<Player> get alive => players.where((p) => p.isAlive);
 
   Json toJson() => {
@@ -116,6 +124,7 @@ class PublicGameState {
     'log': [for (final e in log) e.toJson()],
     'winner': winner?.name,
     'lastWordBy': lastWordBy,
+    if (meme != null) 'meme': meme!.toJson(),
   };
 
   factory PublicGameState.fromJson(Json j) => PublicGameState(
@@ -135,6 +144,7 @@ class PublicGameState {
     log: decodeList(j['log'], PublicEvent.fromJson),
     winner: j['winner'] == null ? null : decodeEnum(Team.values, j['winner']),
     lastWordBy: j['lastWordBy'] as String?,
+    meme: j['meme'] == null ? null : MemeTable.fromJson(j['meme']! as Json),
   );
 }
 
@@ -149,7 +159,12 @@ class PrivatePlayerState {
     this.detectiveChecks = const {},
     this.allowedActions = const [],
     this.wasAsleep = false,
+    this.meme,
   });
+
+  /// The player's meme hand, in meme matches only. [role] is then always
+  /// [Role.civilian] and means nothing.
+  final MemeHand? meme;
 
   final UserId userId;
   final Role role;
@@ -180,6 +195,7 @@ class PrivatePlayerState {
     'detectiveChecks': detectiveChecks,
     'allowedActions': allowedActions,
     'wasAsleep': wasAsleep,
+    if (meme != null) 'meme': meme!.toJson(),
   };
 
   factory PrivatePlayerState.fromJson(Json j) => PrivatePlayerState(
@@ -194,6 +210,7 @@ class PrivatePlayerState {
     ),
     allowedActions: decodeStrings(j['allowedActions']),
     wasAsleep: j['wasAsleep'] as bool? ?? false,
+    meme: j['meme'] == null ? null : MemeHand.fromJson(j['meme']! as Json),
   );
 }
 
