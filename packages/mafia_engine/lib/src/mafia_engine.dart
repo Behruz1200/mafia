@@ -79,6 +79,8 @@ class MafiaEngine implements GameEngine {
       SayLastWord() => _sayLastWord(state, action),
       PhaseTimeout() => _timeout(state, now),
       PlayerLeft() => _playerLeft(state, action, now),
+      // Meme game moves (`MemeEngine`) mean nothing in Mafia.
+      PlayMeme() || VoteMeme() => const Rejected(RejectCodes.wrongPhase),
     };
   }
 

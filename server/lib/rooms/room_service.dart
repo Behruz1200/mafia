@@ -3,6 +3,7 @@ import 'dart:io';
 import 'dart:math';
 
 import 'package:contracts/contracts.dart';
+import 'package:mafia_engine/mafia_engine.dart' show MemeEngine;
 
 import '../realtime/socket_handler.dart';
 import '../realtime/socket_hub.dart';
@@ -81,8 +82,11 @@ class _Member {
 }
 
 class _Match {
-  _Match(this.id, this.state, this.players, this.stake);
+  _Match(this.id, this.state, this.players, this.stake, this.engine);
   final MatchId id;
+
+  /// The rules this match plays by: Mafia or the meme game.
+  final GameEngine engine;
   GameState state;
 
   /// Everyone dealt into this match, including those who later left.
@@ -176,6 +180,7 @@ class _LiveRoom {
 class RoomService implements RealtimeRooms {
   RoomService({
     required this.engine,
+    this.memeEngine = const MemeEngine(),
     required this.wallet,
     required this.hub,
     this.players = const AnonymousPlayers(),
@@ -196,7 +201,11 @@ class RoomService implements RealtimeRooms {
     _sweeper = Timer.periodic(const Duration(minutes: 1), (_) => _sweep());
   }
 
+  /// Mafia's rules.
   final GameEngine engine;
+
+  /// The meme game's rules, for rooms with `GameKind.meme`.
+  final GameEngine memeEngine;
   final WalletSettlement wallet;
   final SocketHub hub;
   final PlayerDirectory players;
@@ -293,11 +302,15 @@ class RoomService implements RealtimeRooms {
   /// Puts the player in the fullest public room they can enter, or opens a
   /// new public room with [RoomsConfig.quickMatchSettings], at
   /// [RoomsConfig.quickMatchStake] for players who can stake, else free.
-  Future<Room> quickMatch(UserId u) async {
+  ///
+  /// Each game has its own tables: Mafia players and meme players never
+  /// meet in quick match.
+  Future<Room> quickMatch(UserId u, {GameKind game = GameKind.mafia}) async {
     final current = _roomOf[u];
     if (current != null) {
       final r = _rooms[current]!;
       if (r.settings.visibility == RoomVisibility.public &&
+          r.settings.game == game &&
           r.status == RoomStatus.open) {
         return r.toRoom();
       }
@@ -319,6 +332,7 @@ class RoomService implements RealtimeRooms {
                   !r.starting &&
                   !r.isFull &&
                   !r.has(u) &&
+                  r.settings.game == game &&
                   r.settings.stake == stake,
             )
             .toList()
@@ -334,6 +348,19 @@ class RoomService implements RealtimeRooms {
       }
     }
     final q = config.quickMatchSettings;
+    if (game == GameKind.meme) {
+      return create(
+        u,
+        RoomSettings(
+          minPlayers: MemeRules.minPlayers,
+          maxPlayers: MemeRules.maxPlayers,
+          stake: stake,
+          visibility: RoomVisibility.public,
+          game: GameKind.meme,
+          memeCategories: MemeDeck.ready,
+        ),
+      );
+    }
     return create(
       u,
       RoomSettings(
@@ -438,7 +465,8 @@ class RoomService implements RealtimeRooms {
     final r = _rooms[roomId];
     if (r == null || !r.has(u)) throw RoomError.notMember;
     if (r.hostId != u) throw RoomError.notHost;
-    if (r.settings.visibility == RoomVisibility.public) {
+    if (r.settings.visibility == RoomVisibility.public ||
+        r.settings.game != GameKind.mafia) {
       throw const RoomError('roles_locked', 403);
     }
     if (r.status != RoomStatus.open || r.starting) throw RoomError.inMatch;
@@ -452,16 +480,37 @@ class RoomService implements RealtimeRooms {
       final problem = RoleSetup.check(r.settings.maxPlayers, clean);
       if (problem != null) throw RoomError(problem.code, 400);
     }
-    final s = r.settings;
     r
-      ..settings = RoomSettings(
-        minPlayers: s.minPlayers,
-        maxPlayers: s.maxPlayers,
-        stake: s.stake,
-        visibility: s.visibility,
-        roleCounts: clean,
-        durations: s.durations,
-      )
+      ..settings = r.settings.withRoles(clean)
+      ..lastActivity = _now();
+    _changed(r);
+  }
+
+  /// The host picks the kinds of meme cards for the next match. Only
+  /// between matches and only in meme rooms joined by code (quick-match
+  /// tables play with every kind). Kinds without cards yet are dropped.
+  @override
+  Future<void> setMemeCategories(
+    UserId u,
+    RoomId roomId,
+    List<MemeCategory> categories,
+  ) async {
+    final r = _rooms[roomId];
+    if (r == null || !r.has(u)) throw RoomError.notMember;
+    if (r.hostId != u) throw RoomError.notHost;
+    if (r.settings.visibility == RoomVisibility.public ||
+        r.settings.game != GameKind.meme) {
+      throw const RoomError('roles_locked', 403);
+    }
+    if (r.status != RoomStatus.open || r.starting) throw RoomError.inMatch;
+    final ready = MemeDeck.ready;
+    final clean = [
+      for (final c in MemeCategory.values)
+        if (categories.contains(c) && ready.contains(c)) c,
+    ];
+    if (clean.isEmpty) throw const RoomError('meme_categories_empty', 400);
+    r
+      ..settings = r.settings.withMemeCategories(clean)
       ..lastActivity = _now();
     _changed(r);
   }
@@ -652,6 +701,7 @@ class RoomService implements RealtimeRooms {
       throw const RoomError('server_error', 500);
     }
 
+    final engine = _engineFor(r.settings);
     final GameState state;
     try {
       state = engine.newMatch(
@@ -678,7 +728,7 @@ class RoomService implements RealtimeRooms {
       throw const RoomError('server_error', 500);
     }
 
-    final m = _Match(matchId, state, ids, stake);
+    final m = _Match(matchId, state, ids, stake, engine);
     r
       ..starting = false
       ..match = m
@@ -707,7 +757,7 @@ class RoomService implements RealtimeRooms {
     if (m == null || m.over) return;
     final ApplyResult result;
     try {
-      result = engine.apply(m.state, action, now: _now());
+      result = m.engine.apply(m.state, action, now: _now());
     } on Object catch (e) {
       _log('engine failed on ${action.type} in ${m.id}: $e');
       if (fromPlayer) throw const RoomError('server_error', 500);
@@ -862,7 +912,7 @@ class RoomService implements RealtimeRooms {
   PrivatePlayerState? _privateFor(_Match m, UserId u) {
     if (!m.state.roles.containsKey(u)) return null;
     try {
-      return engine.privateView(m.state, u);
+      return m.engine.privateView(m.state, u);
     } on Object catch (e) {
       _log('privateView failed for $u in ${m.id}: $e');
       return null;
@@ -885,6 +935,7 @@ class RoomService implements RealtimeRooms {
     log: s.log,
     winner: s.winner,
     lastWordBy: s.lastWordBy,
+    meme: s.meme,
   );
 
   void _sendBalances(Iterable<UserId> users) {
@@ -905,7 +956,23 @@ class RoomService implements RealtimeRooms {
 
   // --------------------------------------------------------- membership
 
+  GameEngine _engineFor(RoomSettings s) => switch (s.game) {
+    GameKind.mafia => engine,
+    GameKind.meme => memeEngine,
+  };
+
   void _validate(RoomSettings s) {
+    if (s.game == GameKind.meme) {
+      final ok =
+          s.minPlayers >= MemeRules.minPlayers &&
+          s.maxPlayers <= MemeRules.maxPlayers &&
+          s.minPlayers <= s.maxPlayers &&
+          s.stake >= 0 &&
+          s.stake <= config.maxStake &&
+          s.roleCounts == null;
+      if (!ok) throw const RoomError('invalid_settings', 400);
+      return;
+    }
     final d = s.durations;
     bool okSec(Duration x, int lo, int hi) =>
         x.inSeconds >= lo && x.inSeconds <= hi;

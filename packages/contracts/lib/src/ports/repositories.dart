@@ -5,6 +5,7 @@ import '../models/game_action.dart';
 import '../models/game_state.dart';
 import '../models/ids.dart';
 import '../models/match_result.dart';
+import '../models/meme.dart';
 import '../models/role.dart';
 import '../models/room.dart';
 import '../models/wallet.dart';
@@ -49,7 +50,9 @@ abstract interface class ProfileRepository {
 abstract interface class RoomRepository {
   Future<Room> createRoom(RoomSettings settings);
   Future<Room> joinByCode(InviteCode code);
-  Future<Room> quickMatch();
+
+  /// A seat at an open public table of [game], or a new one.
+  Future<Room> quickMatch({GameKind game = GameKind.mafia});
   Future<void> leave(RoomId roomId);
 
   Stream<Room> watchRoom(RoomId roomId);
@@ -79,6 +82,9 @@ abstract interface class RoomRepository {
   /// role but Civilian; null for the standard deal). The new setup comes
   /// back on [watchRoom]; a refusal comes as a socket error.
   Future<void> setRoles(RoomId roomId, Map<Role, int>? roleCounts);
+
+  /// Host only, meme rooms, in the waiting room: the kinds of cards dealt.
+  Future<void> setMemeCategories(RoomId roomId, List<MemeCategory> categories);
 
   /// After a match: I tapped Play again and am back in the waiting room,
   /// ready for the next one (`ComeBack`).

@@ -12,6 +12,16 @@ class CreateRoomRequest {
   );
 }
 
+/// Body of `ApiRoutes.quickMatch`. An empty body (older apps) is Mafia.
+class QuickMatchRequest {
+  const QuickMatchRequest({this.game = GameKind.mafia});
+  final GameKind game;
+  Json toJson() => {'game': game.name};
+  factory QuickMatchRequest.fromJson(Json j) => QuickMatchRequest(
+    game: GameKind.values.asNameMap()[j['game']] ?? GameKind.mafia,
+  );
+}
+
 class JoinRoomRequest {
   const JoinRoomRequest({required this.inviteCode});
   final String inviteCode;

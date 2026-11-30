@@ -1,8 +1,18 @@
 import '../json.dart';
 import 'ids.dart';
+import 'meme.dart';
 import 'role.dart';
 
 enum RoomStatus { open, inMatch, closed }
+
+/// Which game a room plays. Stored by name: add new ones at the end.
+enum GameKind {
+  /// The Mafia card game.
+  mafia,
+
+  /// The meme party game (`MemeRules`).
+  meme,
+}
 
 enum RoomVisibility {
   /// Only joinable with the invite code.
@@ -58,7 +68,16 @@ class RoomSettings {
     this.visibility = RoomVisibility.private,
     this.roleCounts,
     this.durations = const PhaseDurations(),
+    this.game = GameKind.mafia,
+    this.memeCategories = const [MemeCategory.faces],
   });
+
+  /// Meme rooms: which kinds of cards are dealt. The host picks them in
+  /// the waiting room.
+  final List<MemeCategory> memeCategories;
+
+  /// Which game the room plays. Rooms from older apps are Mafia.
+  final GameKind game;
 
   final int minPlayers;
   final int maxPlayers;
@@ -81,6 +100,8 @@ class RoomSettings {
     'visibility': visibility.name,
     'roleCounts': roleCounts?.map((k, v) => MapEntry(k.name, v)),
     'durations': durations.toJson(),
+    'game': game.name,
+    'memeCategories': [for (final c in memeCategories) c.name],
   };
 
   factory RoomSettings.fromJson(Json j) => RoomSettings(
@@ -92,6 +113,40 @@ class RoomSettings {
       (k, v) => MapEntry(Role.values.byName(k), v! as int),
     ),
     durations: PhaseDurations.fromJson(j['durations']! as Json),
+    game: GameKind.values.asNameMap()[j['game']] ?? GameKind.mafia,
+    memeCategories: switch ([
+      for (final c in (j['memeCategories'] as List? ?? const []))
+        ?MemeCategory.values.asNameMap()[c],
+    ]) {
+      final List<MemeCategory> l when l.isNotEmpty => l,
+      _ => const [MemeCategory.faces],
+    },
+  );
+
+  /// The same settings with other meme categories.
+  RoomSettings withMemeCategories(List<MemeCategory> categories) =>
+      RoomSettings(
+        minPlayers: minPlayers,
+        maxPlayers: maxPlayers,
+        stake: stake,
+        visibility: visibility,
+        roleCounts: roleCounts,
+        durations: durations,
+        game: game,
+        memeCategories: categories,
+      );
+
+  /// The same settings with other roles (the host's pick in the waiting
+  /// room).
+  RoomSettings withRoles(Map<Role, int>? roles) => RoomSettings(
+    minPlayers: minPlayers,
+    maxPlayers: maxPlayers,
+    stake: stake,
+    visibility: visibility,
+    roleCounts: roles,
+    durations: durations,
+    game: game,
+    memeCategories: memeCategories,
   );
 }
 

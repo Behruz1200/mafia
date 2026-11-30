@@ -72,7 +72,8 @@ class HttpRoomRepository implements RoomRepository {
       _postRoom(ApiRoutes.joinRoom, JoinRoomRequest(inviteCode: code).toJson());
 
   @override
-  Future<Room> quickMatch() => _postRoom(ApiRoutes.quickMatch, const {});
+  Future<Room> quickMatch({GameKind game = GameKind.mafia}) =>
+      _postRoom(ApiRoutes.quickMatch, QuickMatchRequest(game: game).toJson());
 
   @override
   Future<void> leave(RoomId roomId) async {
@@ -190,6 +191,15 @@ class HttpRoomRepository implements RoomRepository {
   Future<void> setRoles(RoomId roomId, Map<Role, int>? roleCounts) async {
     _ensureSocket();
     _sendFrame(SetRoomRoles(roomId, roleCounts));
+  }
+
+  @override
+  Future<void> setMemeCategories(
+    RoomId roomId,
+    List<MemeCategory> categories,
+  ) async {
+    _ensureSocket();
+    _sendFrame(SetMemeCategories(roomId, categories));
   }
 
   @override

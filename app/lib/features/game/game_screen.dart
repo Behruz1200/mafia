@@ -10,6 +10,8 @@ import '../../core/routes.dart';
 import '../../l10n/generated/app_localizations.dart';
 import '../call/call_providers.dart';
 import '../../core/providers.dart';
+import '../meme/meme_match_view.dart';
+import '../meme/meme_text.dart';
 import '../rooms/data/http_room_repository.dart';
 import 'game_providers.dart';
 import 'ui/game_text.dart';
@@ -212,6 +214,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
             (public.phase == GamePhase.ended &&
                 public.matchId == _dismissedMatch));
 
+    final isMeme = room?.settings.game == GameKind.meme;
+
     final Widget body;
     if (room == null) {
       body = Center(child: Text(t.gameConnecting));
@@ -225,7 +229,24 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         onStart: actions.startMatch,
         onSetRoles: actions.setRoles,
         onMakeHost: actions.setHost,
+        onSetMemeCategories: actions.setMemeCategories,
         rematch: public?.phase == GamePhase.ended,
+      );
+    } else if (startedWithoutMe && ended.meme != null) {
+      final last = ended;
+      body = MemeMatchView(
+        roomId: id,
+        state: last,
+        private: null,
+        me: me,
+        result: result?.matchId == last.matchId ? result : null,
+        onPlay: actions.playMeme,
+        onVote: actions.voteMeme,
+        onPlayAgain: () {
+          setState(() => _dismissedMatch = last.matchId);
+          actions.playAgain();
+        },
+        onHome: _leave,
       );
     } else if (startedWithoutMe) {
       final last = ended;
@@ -240,6 +261,22 @@ class _GameScreenState extends ConsumerState<GameScreen> {
           actions.playAgain();
         },
         onBackToLobby: _leave,
+      );
+    } else if (public.meme != null) {
+      // The meme game: one view for every stage, results included.
+      body = MemeMatchView(
+        roomId: id,
+        state: public,
+        private: private,
+        me: me,
+        result: result?.matchId == public.matchId ? result : null,
+        onPlay: actions.playMeme,
+        onVote: actions.voteMeme,
+        onPlayAgain: () {
+          setState(() => _dismissedMatch = public.matchId);
+          actions.playAgain();
+        },
+        onHome: _leave,
       );
     } else if (public.phase == GamePhase.roleReveal) {
       body = _RoleReveal(
@@ -273,8 +310,9 @@ class _GameScreenState extends ConsumerState<GameScreen> {
       );
     }
 
+    // The meme game keeps the evening sky: it has no nights or votes out.
     final backdrop = BackdropMood.of(
-      showWaiting ? GamePhase.lobby : public.phase,
+      showWaiting || isMeme ? GamePhase.lobby : public.phase,
     );
 
     return PopScope(
@@ -312,7 +350,13 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   ),
                 ),
                 leadingWidth: 64,
-                title: Text(showWaiting ? t.gameWaitingTitle : t.appTitle),
+                title: Text(
+                  showWaiting
+                      ? t.gameWaitingTitle
+                      : isMeme
+                      ? MemeText.of(context).gameName
+                      : t.appTitle,
+                ),
                 actions: [
                   if (isDemo)
                     Padding(
@@ -336,6 +380,8 @@ class _GameScreenState extends ConsumerState<GameScreen> {
                   // the table are not rebuilt between phases.
                   key: ValueKey(switch (showWaiting
                       ? GamePhase.lobby
+                      : public.meme != null
+                      ? GamePhase.day
                       : public.phase) {
                     GamePhase.night ||
                     GamePhase.day ||

@@ -25,7 +25,9 @@ class MatchResult {
   /// Coins each player put in at match start.
   final int stake;
 
-  /// Null when the match was cancelled; the wallet then returns all stakes.
+  /// The winning side in Mafia. Null when the match was cancelled (the
+  /// wallet then returns all stakes), and in meme games, which have
+  /// [winners] but no teams.
   final Team? winningTeam;
   final List<UserId> winners;
   final List<UserId> losers;
@@ -43,7 +45,7 @@ class MatchResult {
   final MatchStory? story;
   final DateTime endedAt;
 
-  bool get cancelled => winningTeam == null;
+  bool get cancelled => winningTeam == null && winners.isEmpty;
 
   Json toJson() => {
     'roomId': roomId,

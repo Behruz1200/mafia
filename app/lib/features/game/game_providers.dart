@@ -132,6 +132,14 @@ class GameActions {
     _ => throw ArgumentError.value(type, 'type', 'not a night action'),
   });
 
+  /// Meme game: play a card from my hand this round.
+  Future<void> playMeme(String cardId) =>
+      _send(PlayMeme(actorId: me, cardId: cardId));
+
+  /// Meme game: vote for the funniest card, by its place on the table.
+  Future<void> voteMeme(int entry) =>
+      _send(VoteMeme(actorId: me, entry: entry));
+
   /// [target] null means skip.
   Future<void> vote(UserId? target) =>
       _send(CastVote(actorId: me, targetId: target));
@@ -151,6 +159,10 @@ class GameActions {
   /// Host only: the roles for the next match (null: standard deal).
   Future<void> setRoles(Map<Role, int>? roleCounts) =>
       repo.setRoles(roomId, roleCounts);
+
+  /// Host only, meme rooms: the kinds of cards for the next match.
+  Future<void> setMemeCategories(List<MemeCategory> categories) =>
+      repo.setMemeCategories(roomId, categories);
 
   /// Host only, between matches: makes [userId] the host.
   Future<void> setHost(UserId userId) => repo.setHost(roomId, userId);

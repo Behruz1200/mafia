@@ -38,6 +38,8 @@ sealed class GameAction {
       'lastWord' => SayLastWord(actorId: actor, text: j['text']! as String),
       'phaseTimeout' => const PhaseTimeout(),
       'playerLeft' => PlayerLeft(userId: j['userId']! as String),
+      'playMeme' => PlayMeme(actorId: actor, cardId: j['cardId']! as String),
+      'voteMeme' => VoteMeme(actorId: actor, entry: j['entry']! as int),
       final t => throw FormatException('Unknown GameAction type: $t'),
     };
   }
@@ -164,4 +166,25 @@ final class PlayerLeft extends GameAction {
   String get type => 'playerLeft';
   @override
   Json _fields() => {'userId': userId};
+}
+
+/// Meme game: play a card from your hand for this round's situation.
+final class PlayMeme extends GameAction {
+  const PlayMeme({required super.actorId, required this.cardId});
+  final String cardId;
+  @override
+  String get type => 'playMeme';
+  @override
+  Json _fields() => {'cardId': cardId};
+}
+
+/// Meme game: vote for the funniest card, by its index in
+/// `MemeTable.entries`. Not your own.
+final class VoteMeme extends GameAction {
+  const VoteMeme({required super.actorId, required this.entry});
+  final int entry;
+  @override
+  String get type => 'voteMeme';
+  @override
+  Json _fields() => {'entry': entry};
 }

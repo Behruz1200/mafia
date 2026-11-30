@@ -92,7 +92,16 @@ class RoomsModule extends ServerModule {
         return service.join(u, body.inviteCode);
       }),
     );
-    r.post(ApiRoutes.quickMatch, _guard((u, _) => service.quickMatch(u)));
+    r.post(
+      ApiRoutes.quickMatch,
+      _guard((u, req) async {
+        final body = await _body(req);
+        return service.quickMatch(
+          u,
+          game: QuickMatchRequest.fromJson(body).game,
+        );
+      }),
+    );
     r.get(
       '/v1/rooms/<roomId>',
       (Request req, String roomId) =>
@@ -136,6 +145,7 @@ class RoomsModule extends ServerModule {
   static Future<Json> _body(Request req) async {
     final text = await req.readAsString();
     if (text.length > 16 * 1024) throw const FormatException('too big');
+    if (text.trim().isEmpty) return {};
     final v = jsonDecode(text);
     if (v is! Map<String, Object?>) throw const FormatException('not object');
     return v;
