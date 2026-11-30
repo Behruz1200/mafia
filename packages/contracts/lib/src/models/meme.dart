@@ -25,9 +25,60 @@ abstract final class MemeRules {
   static const reveal = Duration(seconds: 8);
 }
 
+/// The kinds of meme cards a table can play with. The host picks one or
+/// more in the waiting room (`RoomSettings.memeCategories`). Stored by
+/// name: add new ones at the end.
+enum MemeCategory {
+  /// Photos of made-up people reacting.
+  photos,
+
+  /// Our drawn cartoon faces ([MemeDeck.cards]).
+  faces,
+
+  /// Made-up cartoon creatures reacting.
+  images,
+
+  /// Funny animals.
+  cute,
+}
+
 /// Every card and situation id. Ids are stored in match records: add new
 /// ones at the end and never rename.
 abstract final class MemeDeck {
+  /// The cards of [c]. Empty while that category has no pictures yet.
+  static List<String> cardsOf(MemeCategory c) => switch (c) {
+    MemeCategory.faces => cards,
+    MemeCategory.photos => photos,
+    MemeCategory.images => images,
+    MemeCategory.cute => cute,
+  };
+
+  /// Categories that have cards to play with.
+  static List<MemeCategory> get ready => [
+    for (final c in MemeCategory.values)
+      if (cardsOf(c).isNotEmpty) c,
+  ];
+
+  /// Every card of [categories] that has cards, or the drawn faces when
+  /// none do.
+  static List<String> poolOf(Iterable<MemeCategory> categories) {
+    final pool = [
+      for (final c in MemeCategory.values)
+        if (categories.contains(c)) ...cardsOf(c),
+    ];
+    return pool.isEmpty ? cards : pool;
+  }
+
+  /// Photos of made-up people (pictures in the app's assets).
+  static const photos = <String>[];
+
+  /// Made-up cartoon creatures (pictures in the app's assets).
+  static const images = <String>[];
+
+  /// Funny animals (pictures in the app's assets).
+  static const cute = <String>[];
+
+  /// The drawn faces ([MemeCategory.faces]).
   static const cards = <String>[
     'suspicious', 'panic', 'cool', 'joy', 'sleepy', //
     'done', 'wow', 'meh', 'hurt', 'love', //

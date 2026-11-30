@@ -3,6 +3,7 @@ import '../models/call.dart';
 import '../models/chat.dart';
 import '../models/game_action.dart';
 import '../models/game_state.dart';
+import '../models/meme.dart';
 import '../models/match_result.dart';
 import '../models/role.dart';
 import '../models/room.dart';
@@ -30,6 +31,10 @@ sealed class ClientMessage {
       ),
     ),
     'comeBack' => ComeBack(j['roomId']! as String),
+    'setMemeCategories' => SetMemeCategories(j['roomId']! as String, [
+      for (final c in (j['categories'] as List? ?? const []))
+        ?MemeCategory.values.asNameMap()[c],
+    ]),
     'setHost' => SetHost(j['roomId']! as String, j['userId']! as String),
     'ping' => const Ping(),
     final t => throw FormatException('Unknown ClientMessage: $t'),
@@ -99,6 +104,22 @@ final class SetRoomRoles extends ClientMessage {
     't': 'setRoles',
     'roomId': roomId,
     'roleCounts': roleCounts?.map((k, v) => MapEntry(k.name, v)),
+  };
+}
+
+/// Meme rooms: the host picks which kinds of cards are dealt, in the
+/// waiting room. Categories without cards yet are dropped. Refused with
+/// `not_host`, `room_in_match`, `roles_locked` (quick-match rooms and
+/// Mafia rooms) or `meme_categories_empty`.
+final class SetMemeCategories extends ClientMessage {
+  const SetMemeCategories(this.roomId, this.categories);
+  final String roomId;
+  final List<MemeCategory> categories;
+  @override
+  Json toJson() => {
+    't': 'setMemeCategories',
+    'roomId': roomId,
+    'categories': [for (final c in categories) c.name],
   };
 }
 

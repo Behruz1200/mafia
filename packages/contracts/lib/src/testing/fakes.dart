@@ -7,6 +7,7 @@ import '../models/game_action.dart';
 import '../models/game_state.dart';
 import '../models/ids.dart';
 import '../models/match_result.dart';
+import '../models/meme.dart';
 import '../models/role.dart';
 import '../models/room.dart';
 import '../models/wallet.dart';
@@ -245,6 +246,8 @@ class FakeRoomRepository implements RoomRepository {
           visibility: s.visibility,
           roleCounts: roleCounts,
           durations: s.durations,
+          game: s.game,
+          memeCategories: s.memeCategories,
         ),
         memberIds: room.memberIds,
         memberNames: room.memberNames,
@@ -253,6 +256,26 @@ class FakeRoomRepository implements RoomRepository {
       ),
     );
   }
+
+  @override
+  Future<void> setMemeCategories(
+    RoomId roomId,
+    List<MemeCategory> categories,
+  ) async => emitRoom(
+    Room(
+      id: room.id,
+      inviteCode: room.inviteCode,
+      hostId: room.hostId,
+      status: room.status,
+      settings: room.settings.withMemeCategories(categories),
+      memberIds: room.memberIds,
+      memberNames: room.memberNames,
+      currentMatchId: room.currentMatchId,
+      createdAt: room.createdAt,
+      notBackIds: room.notBackIds,
+      offlineIds: room.offlineIds,
+    ),
+  );
 
   /// Echoes the message back on the table as `user_0`, like the server.
   @override

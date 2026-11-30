@@ -229,6 +229,7 @@ class _GameScreenState extends ConsumerState<GameScreen> {
         onStart: actions.startMatch,
         onSetRoles: actions.setRoles,
         onMakeHost: actions.setHost,
+        onSetMemeCategories: actions.setMemeCategories,
         rematch: public?.phase == GamePhase.ended,
       );
     } else if (startedWithoutMe && ended.meme != null) {

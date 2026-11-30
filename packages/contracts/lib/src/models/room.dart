@@ -1,5 +1,6 @@
 import '../json.dart';
 import 'ids.dart';
+import 'meme.dart';
 import 'role.dart';
 
 enum RoomStatus { open, inMatch, closed }
@@ -68,7 +69,12 @@ class RoomSettings {
     this.roleCounts,
     this.durations = const PhaseDurations(),
     this.game = GameKind.mafia,
+    this.memeCategories = const [MemeCategory.faces],
   });
+
+  /// Meme rooms: which kinds of cards are dealt. The host picks them in
+  /// the waiting room.
+  final List<MemeCategory> memeCategories;
 
   /// Which game the room plays. Rooms from older apps are Mafia.
   final GameKind game;
@@ -95,6 +101,7 @@ class RoomSettings {
     'roleCounts': roleCounts?.map((k, v) => MapEntry(k.name, v)),
     'durations': durations.toJson(),
     'game': game.name,
+    'memeCategories': [for (final c in memeCategories) c.name],
   };
 
   factory RoomSettings.fromJson(Json j) => RoomSettings(
@@ -107,7 +114,27 @@ class RoomSettings {
     ),
     durations: PhaseDurations.fromJson(j['durations']! as Json),
     game: GameKind.values.asNameMap()[j['game']] ?? GameKind.mafia,
+    memeCategories: switch ([
+      for (final c in (j['memeCategories'] as List? ?? const []))
+        ?MemeCategory.values.asNameMap()[c],
+    ]) {
+      final List<MemeCategory> l when l.isNotEmpty => l,
+      _ => const [MemeCategory.faces],
+    },
   );
+
+  /// The same settings with other meme categories.
+  RoomSettings withMemeCategories(List<MemeCategory> categories) =>
+      RoomSettings(
+        minPlayers: minPlayers,
+        maxPlayers: maxPlayers,
+        stake: stake,
+        visibility: visibility,
+        roleCounts: roleCounts,
+        durations: durations,
+        game: game,
+        memeCategories: categories,
+      );
 
   /// The same settings with other roles (the host's pick in the waiting
   /// room).
@@ -119,6 +146,7 @@ class RoomSettings {
     roleCounts: roles,
     durations: durations,
     game: game,
+    memeCategories: memeCategories,
   );
 }
 

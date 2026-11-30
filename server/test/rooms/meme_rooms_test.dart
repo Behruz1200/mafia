@@ -135,6 +135,44 @@ void main() {
     });
   });
 
+  test('the host picks the kinds of cards between matches', () {
+    fake((a) {
+      final rig = Rig();
+      final room = fill(rig, a, memeRoom(), n: 3);
+      Object? err;
+      void set(UserId u, List<MemeCategory> c) {
+        err = null;
+        rig.service
+            .setMemeCategories(u, room.id, c)
+            .then<void>((_) {}, onError: (Object e) => err = e);
+        a.flushMicrotasks();
+      }
+
+      set('u1', [MemeCategory.faces]);
+      expect(err, roomError('not_host'));
+      // Kinds without cards yet are dropped; nothing left is refused.
+      final empty = [
+        for (final c in MemeCategory.values)
+          if (!MemeDeck.ready.contains(c)) c,
+      ];
+      if (empty.isNotEmpty) {
+        set('u0', empty);
+        expect(err, roomError('meme_categories_empty'));
+      }
+      set('u0', MemeCategory.values);
+      expect(err, isNull);
+      expect(
+        rig.service.room(room.id)!.settings.memeCategories,
+        MemeDeck.ready,
+      );
+      rig.service.act('u0', room.id, const StartMatch(actorId: 'u0'));
+      a.flushMicrotasks();
+      set('u0', [MemeCategory.faces]);
+      expect(err, roomError('room_in_match'));
+      rig.service.dispose();
+    });
+  });
+
   test('quick match keeps Mafia and meme tables apart', () {
     fake((a) {
       final rig = Rig();

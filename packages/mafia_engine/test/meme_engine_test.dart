@@ -262,6 +262,47 @@ void main() {
     );
   });
 
+  test('cards come from the room\'s kinds; empty kinds fall back', () {
+    expect(MemeDeck.poolOf([MemeCategory.faces]), MemeDeck.cards);
+    expect(
+      MemeDeck.poolOf([MemeCategory.photos]),
+      MemeDeck.photos.isEmpty ? MemeDeck.cards : MemeDeck.photos,
+    );
+    expect(MemeDeck.ready, contains(MemeCategory.faces));
+    final settings = RoomSettings.fromJson(
+      const RoomSettings(
+        minPlayers: 3,
+        maxPlayers: 8,
+        game: GameKind.meme,
+        memeCategories: [MemeCategory.cute, MemeCategory.faces],
+      ).toJson(),
+    );
+    expect(settings.memeCategories, [MemeCategory.cute, MemeCategory.faces]);
+    expect(
+      RoomSettings.fromJson({
+        ...const RoomSettings().toJson(),
+        'memeCategories': ['nope'],
+      }).memeCategories,
+      [MemeCategory.faces],
+      reason: 'unknown kinds from a newer app are ignored',
+    );
+    final state = memes.newMatch(
+      roomId: 'r',
+      matchId: 'm',
+      players: samplePlayers(4),
+      settings: settings,
+      seed: 5,
+      now: fixtureNow,
+    );
+    final pool = MemeDeck.poolOf(settings.memeCategories);
+    for (final p in state.public.players) {
+      expect(
+        memes.privateView(state, p.userId).meme!.cards.every(pool.contains),
+        isTrue,
+      );
+    }
+  });
+
   test('state survives a JSON round trip (stored matches replay)', () {
     final t = MemeTableDriver();
     t.playAll();

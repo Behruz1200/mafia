@@ -1,3 +1,4 @@
+import 'package:contracts/contracts.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'meme_deck_text.dart';
@@ -124,6 +125,27 @@ class MemeText {
         'kartani tashlaydi. Keyin hamma eng kulgili kartaga ovoz beradi '
         '(o‘zinikiga emas); har bir ovoz bir ball. 8 raunddan keyin stolning '
         'yuqori yarmi g‘olib bo‘ladi.',
+  );
+
+  String category(MemeCategory c) => switch (c) {
+    MemeCategory.photos => _t(
+      'Reaction photos',
+      'Фото-реакции',
+      'Reaksiya fotolari',
+    ),
+    MemeCategory.faces => _t('Reaction faces', 'Рожицы', 'Reaksiya yuzlari'),
+    MemeCategory.images => _t(
+      'Reaction images',
+      'Картинки-реакции',
+      'Reaksiya rasmlari',
+    ),
+    MemeCategory.cute => _t('Cute memes', 'Милые мемы', 'Yoqimli memlar'),
+  };
+  String get soon => _t('soon', 'скоро', 'tez kunda');
+  String get pickCategories => _t(
+    'Tap the kinds of cards to play with',
+    'Выбери, какими картами играть',
+    'Qaysi kartalar bilan o‘ynashni tanla',
   );
 
   static String _ru(int n, String one, String few, String many) {

@@ -357,6 +357,7 @@ class RoomService implements RealtimeRooms {
           stake: stake,
           visibility: RoomVisibility.public,
           game: GameKind.meme,
+          memeCategories: MemeDeck.ready,
         ),
       );
     }
@@ -481,6 +482,35 @@ class RoomService implements RealtimeRooms {
     }
     r
       ..settings = r.settings.withRoles(clean)
+      ..lastActivity = _now();
+    _changed(r);
+  }
+
+  /// The host picks the kinds of meme cards for the next match. Only
+  /// between matches and only in meme rooms joined by code (quick-match
+  /// tables play with every kind). Kinds without cards yet are dropped.
+  @override
+  Future<void> setMemeCategories(
+    UserId u,
+    RoomId roomId,
+    List<MemeCategory> categories,
+  ) async {
+    final r = _rooms[roomId];
+    if (r == null || !r.has(u)) throw RoomError.notMember;
+    if (r.hostId != u) throw RoomError.notHost;
+    if (r.settings.visibility == RoomVisibility.public ||
+        r.settings.game != GameKind.meme) {
+      throw const RoomError('roles_locked', 403);
+    }
+    if (r.status != RoomStatus.open || r.starting) throw RoomError.inMatch;
+    final ready = MemeDeck.ready;
+    final clean = [
+      for (final c in MemeCategory.values)
+        if (categories.contains(c) && ready.contains(c)) c,
+    ];
+    if (clean.isEmpty) throw const RoomError('meme_categories_empty', 400);
+    r
+      ..settings = r.settings.withMemeCategories(clean)
       ..lastActivity = _now();
     _changed(r);
   }

@@ -194,6 +194,15 @@ class HttpRoomRepository implements RoomRepository {
   }
 
   @override
+  Future<void> setMemeCategories(
+    RoomId roomId,
+    List<MemeCategory> categories,
+  ) async {
+    _ensureSocket();
+    _sendFrame(SetMemeCategories(roomId, categories));
+  }
+
+  @override
   Future<void> setHost(RoomId roomId, UserId userId) async {
     _ensureSocket();
     _sendFrame(SetHost(roomId, userId));

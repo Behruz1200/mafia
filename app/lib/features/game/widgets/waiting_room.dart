@@ -6,6 +6,7 @@ import '../../../core/theme.dart';
 import '../../../l10n/generated/app_localizations.dart';
 import '../../call/call_view.dart';
 import '../ui/game_style.dart';
+import '../../meme/meme_category_chips.dart';
 import '../../meme/meme_rules_card.dart';
 import 'chat_panel.dart';
 import 'player_table.dart';
@@ -22,8 +23,13 @@ class WaitingRoom extends StatelessWidget {
     required this.onStart,
     this.onSetRoles,
     this.onMakeHost,
+    this.onSetMemeCategories,
     this.rematch = false,
   });
+
+  /// Host only, meme rooms: saves the kinds of cards for the next match.
+  final Future<void> Function(List<MemeCategory> categories)?
+  onSetMemeCategories;
 
   final Room room;
 
@@ -110,6 +116,20 @@ class WaitingRoom extends StatelessWidget {
                     ? t.lobbyStakeFree
                     : t.gameStakeValue(t.coins(stake)),
               ),
+              if (room.settings.game == GameKind.meme) ...[
+                const SizedBox(height: 12),
+                MemeCategoryChips(
+                  selected: room.settings.visibility == RoomVisibility.public
+                      ? MemeDeck.ready
+                      : room.settings.memeCategories,
+                  onChanged:
+                      isHost &&
+                          onSetMemeCategories != null &&
+                          room.settings.visibility == RoomVisibility.private
+                      ? onSetMemeCategories
+                      : null,
+                ),
+              ],
               const SizedBox(height: 12),
               // Cameras work here too, so friends can say hello and check
               // their camera and mic before the match.

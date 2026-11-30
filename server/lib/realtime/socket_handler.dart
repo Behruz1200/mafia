@@ -26,6 +26,13 @@ abstract interface class RealtimeRooms {
   /// The host picks the roles for the next match (null: standard deal).
   Future<void> setRoles(UserId userId, RoomId roomId, Map<Role, int>? counts);
 
+  /// Meme rooms: the host picks the kinds of cards for the next match.
+  Future<void> setMemeCategories(
+    UserId userId,
+    RoomId roomId,
+    List<MemeCategory> categories,
+  );
+
   /// [userId] tapped Play again after a match and is back for the next one.
   Future<void> comeBack(UserId userId, RoomId roomId);
 
@@ -96,6 +103,8 @@ Handler socketHandler({
               await rooms.react(userId, roomId, emoji);
             case SetRoomRoles(:final roomId, :final roleCounts):
               await rooms.setRoles(userId, roomId, roleCounts);
+            case SetMemeCategories(:final roomId, :final categories):
+              await rooms.setMemeCategories(userId, roomId, categories);
             case ComeBack(:final roomId):
               await rooms.comeBack(userId, roomId);
             case SetHost(:final roomId, userId: final to):

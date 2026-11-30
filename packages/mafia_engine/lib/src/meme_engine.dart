@@ -45,6 +45,7 @@ class MemeEngine implements GameEngine {
     }
     final seated = [...players]..sort((a, b) => a.seat.compareTo(b.seat));
     final rng = SeededRandom(seed);
+    final pool = MemeDeck.poolOf(settings.memeCategories);
     final prompts = [for (var i = 0; i < MemeDeck.prompts; i++) i];
     rng.shuffle(prompts);
     final mem = _Memory(
@@ -57,7 +58,7 @@ class MemeEngine implements GameEngine {
     );
     for (var i = 0; i < MemeRules.handSize; i++) {
       for (final p in seated) {
-        _draw(mem, p.userId, seed, 0);
+        _draw(mem, p.userId, seed, 0, pool);
       }
     }
     return GameState(
@@ -86,8 +87,8 @@ class MemeEngine implements GameEngine {
 
   /// Gives [u] one card from the pile, refilling the pile with every card
   /// (a fresh shuffle) when it runs out. A hand never holds the same card
-  /// twice.
-  void _draw(_Memory m, UserId u, int seed, int round) {
+  /// twice. [pool] is every card of the room's categories.
+  void _draw(_Memory m, UserId u, int seed, int round, List<String> pool) {
     final hand = m.hands[u]!;
     for (var refills = 0; refills < 3; refills++) {
       final at = m.pile.indexWhere((c) => !hand.contains(c));
@@ -95,7 +96,7 @@ class MemeEngine implements GameEngine {
         hand.add(m.pile.removeAt(at));
         return;
       }
-      final fresh = [...MemeDeck.cards];
+      final fresh = [...pool];
       SeededRandom(seed ^ (round * 7919 + m.refills++ * 104729)).shuffle(fresh);
       m.pile.addAll(fresh);
     }
@@ -132,8 +133,9 @@ class MemeEngine implements GameEngine {
   }
 
   ApplyResult _play(GameState s, MemeTable t, PlayMeme a, DateTime now) {
-    if (t.stage != MemeStage.pick)
+    if (t.stage != MemeStage.pick) {
       return const Rejected(RejectCodes.wrongPhase);
+    }
     final actor = _player(s, a.actorId);
     if (actor == null) return const Rejected(RejectCodes.unknownPlayer);
     if (!actor.isAlive) return const Rejected(RejectCodes.alreadyLeft);
@@ -148,8 +150,9 @@ class MemeEngine implements GameEngine {
   }
 
   ApplyResult _vote(GameState s, MemeTable t, VoteMeme a, DateTime now) {
-    if (t.stage != MemeStage.vote)
+    if (t.stage != MemeStage.vote) {
       return const Rejected(RejectCodes.wrongPhase);
+    }
     final actor = _player(s, a.actorId);
     if (actor == null) return const Rejected(RejectCodes.unknownPlayer);
     if (!actor.isAlive) return const Rejected(RejectCodes.alreadyLeft);
@@ -273,7 +276,15 @@ class MemeEngine implements GameEngine {
       final hand = m.hands[u];
       if (hand == null) continue;
       hand.remove(card);
-      if (_player(s, u)?.isAlive ?? false) _draw(m, u, s.seed, t.round);
+      if (_player(s, u)?.isAlive ?? false) {
+        _draw(
+          m,
+          u,
+          s.seed,
+          t.round,
+          MemeDeck.poolOf(s.settings.memeCategories),
+        );
+      }
     }
     return _with(
       s,

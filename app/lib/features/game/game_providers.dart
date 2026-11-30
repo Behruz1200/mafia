@@ -160,6 +160,10 @@ class GameActions {
   Future<void> setRoles(Map<Role, int>? roleCounts) =>
       repo.setRoles(roomId, roleCounts);
 
+  /// Host only, meme rooms: the kinds of cards for the next match.
+  Future<void> setMemeCategories(List<MemeCategory> categories) =>
+      repo.setMemeCategories(roomId, categories);
+
   /// Host only, between matches: makes [userId] the host.
   Future<void> setHost(UserId userId) => repo.setHost(roomId, userId);
 
